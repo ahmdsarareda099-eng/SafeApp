@@ -99,6 +99,47 @@ class SafeStore(ctx: Context) {
         get() = prefs.getBoolean("is_dark", true)
         set(v) = prefs.edit().putBoolean("is_dark", v).apply()
 
+    var salaryCurrency: String
+        get() = if (prefs.getString("salary_curr", "USD") == "SYP") "SYP" else "USD"
+        set(v) = prefs.edit().putString("salary_curr", if (v == "SYP") "SYP" else "USD").apply()
+
+    var salaryMinor: Long
+        get() = prefs.getLong("salary_minor", 0L).coerceAtLeast(0L)
+        set(v) = prefs.edit().putLong("salary_minor", v.coerceAtLeast(0L)).apply()
+
+    var rateSypPerUsd: Double
+        get() = java.lang.Double.longBitsToDouble(
+            prefs.getLong("rate_syp", java.lang.Double.doubleToRawLongBits(13000.0))
+        ).let { if (it > 0.0 && !it.isNaN()) it else 13000.0 }
+        set(v) {
+            val safe = if (v > 0.0 && !v.isNaN()) v else 13000.0
+            prefs.edit().putLong("rate_syp", java.lang.Double.doubleToRawLongBits(safe)).apply()
+        }
+
+    var autoUpdateRate: Boolean
+        get() = prefs.getBoolean("auto_rate", true)
+        set(v) = prefs.edit().putBoolean("auto_rate", v).apply()
+
+    var rateLastUpdated: String
+        get() = prefs.getString("rate_updated", "") ?: ""
+        set(v) = prefs.edit().putString("rate_updated", v).apply()
+
+    fun convertMinor(minor: Long, fromCurr: String, toCurr: String): Long {
+        if (fromCurr == toCurr) return minor
+        val rate = java.math.BigDecimal.valueOf(rateSypPerUsd)
+        return try {
+            if (fromCurr == "USD") {
+                java.math.BigDecimal(minor).divide(java.math.BigDecimal(100), 8, java.math.RoundingMode.HALF_UP)
+                    .multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP).toLong()
+            } else {
+                java.math.BigDecimal(minor).divide(rate, 8, java.math.RoundingMode.HALF_UP)
+                    .multiply(java.math.BigDecimal(100)).setScale(0, java.math.RoundingMode.HALF_UP).toLong()
+            }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
     fun hasPin(): Boolean = !prefs.getString("pin_hash", null).isNullOrEmpty()
 
     fun setPin(pin: String) {

@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
     private val p: Palette get() = SafeTheme.get(store.isDarkTheme)
     private fun dp(v: Int): Int = SafeTheme.dp(this, v)
+    private val rateFmt = java.text.DecimalFormat("#,###", java.text.DecimalFormatSymbols(java.util.Locale.US))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         render()
+        if (store.autoUpdateRate) refreshRateAsync(silent = true)
     }
 
     private fun applySystemBars() {
@@ -197,6 +199,68 @@ class MainActivity : AppCompatActivity() {
         summaryRow.addView(currencyCard("USD", fUsd, oUsd), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
         summaryRow.addView(currencyCard("SYP", fSyp, oSyp), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
         col.addView(summaryRow)
+
+        // Exchange Rate Pill (tap to edit manually or refresh via API)
+        val ratePill = pillBtn("1 USD = ${rateFmt.format(store.rateSypPerUsd)} SYP" +
+            (if (store.rateLastUpdated.isNotEmpty()) "  \u2022  ${store.rateLastUpdated}" else ""), p.cyan) {
+            openFinanceSettingsDialog()
+        }
+        col.addView(ratePill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+
+        // Salary & Commitment Ratio Card
+        val base = store.salaryCurrency
+        val sec = if (base == "USD") "SYP" else "USD"
+        val totalDebtBase = store.convertMinor(oUsd, "USD", base) + store.convertMinor(oSyp, "SYP", base)
+        val remSalary = store.salaryMinor - totalDebtBase
+        val pct = if (store.salaryMinor > 0L) ((totalDebtBase.toDouble() / store.salaryMinor.toDouble()) * 100.0).toInt().coerceIn(0, 100) else 0
+
+        val salCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = SafeTheme.roundRect(p.card, if (pct >= 80) p.red else p.stroke, dp(1), dp(18).toFloat())
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setOnClickListener { openFinanceSettingsDialog() }
+        }
+        val sHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        sHead.addView(TextView(this).apply {
+            text = "\u0627\u0644\u0645\u062A\u0628\u0642\u064A \u0645\u0646 \u0627\u0644\u0631\u0627\u062A\u0628 (${SafeFmt.money(store.salaryMinor, base)})"
+            textSize = 12f
+            setTextColor(p.textSecondary)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        sHead.addView(TextView(this).apply {
+            text = "$pct% \u0627\u0644\u062A\u0632\u0627\u0645"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(if (pct >= 80) p.red else p.cyan)
+        })
+        salCard.addView(sHead)
+        salCard.addView(TextView(this).apply {
+            text = "${SafeFmt.money(remSalary, base)}  (\u2248 ${SafeFmt.money(store.convertMinor(remSalary, base, sec), sec)})"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(if (remSalary < 0) p.red else p.textPrimary)
+            setPadding(0, dp(4), 0, dp(8))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        val track = FrameLayout(this).apply {
+            background = SafeTheme.roundRect(p.chipBg, Color.TRANSPARENT, 0, dp(5).toFloat())
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
+        }
+        val fPct = (pct / 100f).coerceIn(0f, 1f)
+        if (fPct > 0f) {
+            val fRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fRow.addView(View(this).apply {
+                background = if (pct >= 80) SafeTheme.roundRect(p.red, Color.TRANSPARENT, 0, dp(5).toFloat()) else SafeTheme.auroraButton(p, dp(5).toFloat())
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, fPct)
+            })
+            if (fPct < 1f) fRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - fPct) })
+            track.addView(fRow, matchParent())
+        }
+        salCard.addView(track)
+        col.addView(salCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) })
 
         // Search
         val searchBox = styledInput("\u0628\u062D\u062B \u0639\u0646 \u0627\u0633\u0645...", InputType.TYPE_CLASS_TEXT).apply {
@@ -531,6 +595,12 @@ class MainActivity : AppCompatActivity() {
             render()
         })
 
+        // Salary & Exchange Rate card
+        col.addView(settingsCard(
+            "\u0627\u0644\u0631\u0627\u062A\u0628 \u0648\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641",
+            "${SafeFmt.money(store.salaryMinor, store.salaryCurrency)} | 1 USD = ${rateFmt.format(store.rateSypPerUsd)} SYP"
+        ) { openFinanceSettingsDialog() })
+
         // PIN Lock card
         col.addView(settingsCard(
             "\u0642\u0641\u0644 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 (PIN)",
@@ -728,6 +798,111 @@ class MainActivity : AppCompatActivity() {
                 toast("\u062A\u0645 \u0627\u0644\u0646\u0633\u062E")
             }
             .setNegativeButton("\u0625\u063A\u0644\u0627\u0642", null)
+            .show()
+    }
+
+    private fun refreshRateAsync(silent: Boolean, onDone: ((Double?) -> Unit)? = null) {
+        Thread {
+            val fetched = RateFetcher.fetchUsdToSyp()
+            runOnUiThread {
+                if (fetched != null) {
+                    store.rateSypPerUsd = fetched
+                    store.rateLastUpdated = SafeFmt.date(System.currentTimeMillis())
+                    if (!silent) toast("\u062A\u0645 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0633\u0639\u0631: ${rateFmt.format(fetched)} SYP")
+                    render()
+                } else if (!silent) {
+                    toast("\u062A\u0639\u0630\u0631 \u062C\u0644\u0628 \u0627\u0644\u0633\u0639\u0631 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B")
+                }
+                onDone?.invoke(fetched)
+            }
+        }.start()
+    }
+
+    private fun openFinanceSettingsDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val salIn = styledInput("\u0627\u0644\u0631\u0627\u062A\u0628 \u0627\u0644\u0634\u0647\u0631\u064A", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL).apply {
+            val plain = if (store.salaryCurrency == "SYP") store.salaryMinor.toString()
+                        else java.math.BigDecimal(store.salaryMinor).divide(java.math.BigDecimal(100), 2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+            setText(if (store.salaryMinor == 0L) "" else plain)
+        }
+        var selCurr = store.salaryCurrency
+        val curRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), 0, dp(8)) }
+        val bUsd = TextView(this)
+        val bSyp = TextView(this)
+        fun syncC() {
+            bUsd.apply {
+                text = "USD ($)"; gravity = Gravity.CENTER; setPadding(dp(10), dp(8), dp(10), dp(8))
+                setTextColor(if (selCurr == "USD") Color.WHITE else p.textSecondary)
+                background = if (selCurr == "USD") SafeTheme.auroraButton(p, dp(12).toFloat()) else SafeTheme.roundRect(p.chipBg, p.stroke, dp(1), dp(12).toFloat())
+            }
+            bSyp.apply {
+                text = "SYP (\u0644.\u0633)"; gravity = Gravity.CENTER; setPadding(dp(10), dp(8), dp(10), dp(8))
+                setTextColor(if (selCurr == "SYP") Color.WHITE else p.textSecondary)
+                background = if (selCurr == "SYP") SafeTheme.auroraButton(p, dp(12).toFloat()) else SafeTheme.roundRect(p.chipBg, p.stroke, dp(1), dp(12).toFloat())
+            }
+        }
+        bUsd.setOnClickListener { selCurr = "USD"; syncC() }
+        bSyp.setOnClickListener { selCurr = "SYP"; syncC() }
+        syncC()
+        curRow.addView(bUsd, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+        curRow.addView(bSyp, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
+
+        val rateIn = styledInput("1 USD = SYP", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL).apply {
+            setText(store.rateSypPerUsd.toLong().toString())
+        }
+        val infoTxt = TextView(this).apply {
+            text = if (store.rateLastUpdated.isNotEmpty()) "\u0622\u062E\u0631 \u062A\u062D\u062F\u064A\u062B: ${store.rateLastUpdated}" else "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062D\u0627\u0644\u064A \u064A\u062F\u0648\u064A"
+            textSize = 11f
+            setTextColor(p.textSecondary)
+            setPadding(0, dp(2), 0, dp(6))
+        }
+        val autoBtn = pillBtn(
+            if (store.autoUpdateRate) "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0641\u0639\u0651\u0644"
+            else "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0648\u0642\u0648\u0641",
+            if (store.autoUpdateRate) p.green else p.textSecondary
+        ) {}
+        autoBtn.setOnClickListener {
+            store.autoUpdateRate = !store.autoUpdateRate
+            autoBtn.text = if (store.autoUpdateRate) "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0641\u0639\u0651\u0644"
+                           else "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0648\u0642\u0648\u0641"
+            autoBtn.setTextColor(if (store.autoUpdateRate) p.green else p.textSecondary)
+        }
+        val nowBtn = primaryBtn("\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0622\u0646") {}
+        nowBtn.setOnClickListener {
+            nowBtn.text = "..."
+            refreshRateAsync(silent = false) { fetched ->
+                nowBtn.text = "\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0622\u0646"
+                if (fetched != null) {
+                    rateIn.setText(fetched.toLong().toString())
+                    infoTxt.text = "\u0622\u062E\u0631 \u062A\u062D\u062F\u064A\u062B: ${store.rateLastUpdated}"
+                }
+            }
+        }
+        box.addView(salIn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) })
+        box.addView(curRow)
+        box.addView(rateIn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) })
+        box.addView(infoTxt)
+        box.addView(autoBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+        box.addView(nowBtn)
+
+        AlertDialog.Builder(this)
+            .setTitle("\u0627\u0644\u0631\u0627\u062A\u0628 \u0648\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641")
+            .setView(box)
+            .setPositiveButton("\u062D\u0641\u0638") { _, _ ->
+                val sal = SafeFmt.parseMinor(salIn.text.toString(), selCurr) ?: 0L
+                val r = rateIn.text.toString().trim().toDoubleOrNull() ?: 13000.0
+                if (r <= 0.0) { toast("\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D"); return@setPositiveButton }
+                store.salaryCurrency = selCurr
+                store.salaryMinor = sal
+                store.rateSypPerUsd = r
+                render()
+                toast("\u062A\u0645 \u0627\u0644\u062D\u0641\u0638")
+            }
+            .setNegativeButton("\u0625\u0644\u063A\u0627\u0621", null)
             .show()
     }
 
