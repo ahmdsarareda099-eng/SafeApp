@@ -22,40 +22,43 @@ data class Palette(
     val violet: Int,
     val green: Int,
     val red: Int,
-    val chipBg: Int
+    val chipBg: Int,
+    val navBg: Int
 )
 
 object SafeTheme {
     val ObsidianAurora = Palette(
         isDark = true,
-        bg = Color.parseColor("#070912"),
-        card = Color.parseColor("#0F1526"),
-        cardElevated = Color.parseColor("#161F38"),
-        stroke = Color.parseColor("#243252"),
+        bg = Color.parseColor("#060A14"),
+        card = Color.parseColor("#0F172A"),
+        cardElevated = Color.parseColor("#162038"),
+        stroke = Color.parseColor("#1E293B"),
         textPrimary = Color.parseColor("#F1F5F9"),
         textSecondary = Color.parseColor("#94A3B8"),
         cyan = Color.parseColor("#38BDF8"),
         blue = Color.parseColor("#3B82F6"),
         violet = Color.parseColor("#8B5CF6"),
-        green = Color.parseColor("#34D399"),
-        red = Color.parseColor("#F87171"),
-        chipBg = Color.parseColor("#131C33")
+        green = Color.parseColor("#10B981"),
+        red = Color.parseColor("#FB7185"),
+        chipBg = Color.parseColor("#131D33"),
+        navBg = Color.parseColor("#EB080E1C")
     )
 
     val Snowy = Palette(
         isDark = false,
-        bg = Color.parseColor("#F3F6FB"),
+        bg = Color.parseColor("#F4F7FB"),
         card = Color.parseColor("#FFFFFF"),
         cardElevated = Color.parseColor("#EEF3FA"),
-        stroke = Color.parseColor("#D6E0EE"),
+        stroke = Color.parseColor("#DCE5F2"),
         textPrimary = Color.parseColor("#0F172A"),
         textSecondary = Color.parseColor("#64748B"),
         cyan = Color.parseColor("#0284C7"),
         blue = Color.parseColor("#2563EB"),
         violet = Color.parseColor("#7C3AED"),
         green = Color.parseColor("#059669"),
-        red = Color.parseColor("#DC2626"),
-        chipBg = Color.parseColor("#E6EEF8")
+        red = Color.parseColor("#E11D48"),
+        chipBg = Color.parseColor("#E8EEF7"),
+        navBg = Color.parseColor("#F5FFFFFF")
     )
 
     fun get(isDark: Boolean): Palette = if (isDark) ObsidianAurora else Snowy
@@ -95,10 +98,9 @@ class AuroraBackgroundView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val alpha = if (palette.isDark) 52 else 22
-        drawHalo(canvas, w * 0.15f, h * 0.08f, w * 0.72f, palette.cyan, alpha)
-        drawHalo(canvas, w * 0.88f, h * 0.18f, w * 0.65f, palette.violet, alpha)
-        drawHalo(canvas, w * 0.50f, h * 0.92f, w * 0.75f, palette.blue, (alpha * 0.75f).toInt())
+        val alpha = if (palette.isDark) 34 else 16
+        drawHalo(canvas, w * 0.14f, h * 0.06f, w * 0.72f, palette.cyan, alpha)
+        drawHalo(canvas, w * 0.90f, h * 0.16f, w * 0.62f, palette.violet, alpha)
     }
 
     private fun drawHalo(c: Canvas, cx: Float, cy: Float, r: Float, color: Int, alpha: Int) {

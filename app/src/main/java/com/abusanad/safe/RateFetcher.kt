@@ -4,52 +4,44 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-object RateFetcher {
-    private const val API_KEY = "fcbfa8f42890c9870503858e7fee7579"
+data class SypRateQuote(
+    val mid: Double,
+    val buy: Double,
+    val sell: Double,
+    val updatedAt: String
+)
 
-    private fun getJson(url: String): JSONObject? {
+object RateFetcher {
+    private const val API_KEY = "spn_4XPiDgtn9chBralBYWyTwGX4bfOEP1zc"
+    private const val ENDPOINT = "https://sypnow.com/api/v1/rates/latest?type=market&pair=USD_SYP"
+
+    fun fetchUsdToSyp(): SypRateQuote? {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 6000
-                readTimeout = 6000
+            conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 7000
+                readTimeout = 7000
                 requestMethod = "GET"
+                setRequestProperty("X-API-Key", API_KEY)
+                setRequestProperty("Accept", "application/json")
             }
             if (conn.responseCode in 200..299) {
-                JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val root = JSONObject(body)
+                val data = root.optJSONArray("data") ?: return null
+                if (data.length() == 0) return null
+                val item = data.getJSONObject(0)
+                val mid = item.optDouble("mid", 0.0)
+                val buy = item.optDouble("buy", mid)
+                val sell = item.optDouble("sell", mid)
+                val ts = item.optString("timestamp", root.optJSONObject("meta")?.optString("lastUpdated", "") ?: "")
+                val cleanDate = if (ts.length >= 16) ts.substring(0, 10) + " " + ts.substring(11, 16) else SafeFmt.date(System.currentTimeMillis())
+                if (mid > 0.0 && !mid.isNaN()) SypRateQuote(mid, buy, sell, cleanDate) else null
             } else null
         } catch (_: Exception) {
             null
         } finally {
             conn?.disconnect()
         }
-    }
-
-    fun fetchUsdToSyp(): Double? {
-        // 1. OpenExchangeRates
-        getJson("https://openexchangerates.org/api/latest.json?app_id=$API_KEY&symbols=SYP")?.let { j ->
-            val r = j.optJSONObject("rates")?.optDouble("SYP", 0.0) ?: 0.0
-            if (r > 100.0 && !r.isNaN()) return r
-        }
-        // 2. CurrencyLayer
-        getJson("https://api.currencylayer.com/live?access_key=$API_KEY&currencies=SYP&source=USD")?.let { j ->
-            val r = j.optJSONObject("quotes")?.optDouble("USDSYP", 0.0) ?: 0.0
-            if (r > 100.0 && !r.isNaN()) return r
-        }
-        // 3. CurrencyFreaks
-        getJson("https://api.currencyfreaks.com/v2.0/rates/latest?apikey=$API_KEY&symbols=SYP")?.let { j ->
-            val r = j.optJSONObject("rates")?.optString("SYP", "")?.toDoubleOrNull() ?: 0.0
-            if (r > 100.0 && !r.isNaN()) return r
-        }
-        // 4. Public fallbacks
-        getJson("https://open.er-api.com/v6/latest/USD")?.let { j ->
-            val r = j.optJSONObject("rates")?.optDouble("SYP", 0.0) ?: 0.0
-            if (r > 100.0 && !r.isNaN()) return r
-        }
-        getJson("https://api.exchangerate-api.com/v4/latest/USD")?.let { j ->
-            val r = j.optJSONObject("rates")?.optDouble("SYP", 0.0) ?: 0.0
-            if (r > 100.0 && !r.isNaN()) return r
-        }
-        return null
     }
 }

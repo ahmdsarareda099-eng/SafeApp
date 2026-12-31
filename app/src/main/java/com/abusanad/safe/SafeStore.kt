@@ -109,16 +109,28 @@ class SafeStore(ctx: Context) {
 
     var rateSypPerUsd: Double
         get() = java.lang.Double.longBitsToDouble(
-            prefs.getLong("rate_syp", java.lang.Double.doubleToRawLongBits(13000.0))
-        ).let { if (it > 0.0 && !it.isNaN()) it else 13000.0 }
+            prefs.getLong("rate_syp", java.lang.Double.doubleToRawLongBits(142.13))
+        ).let { if (it > 0.0 && !it.isNaN()) it else 142.13 }
         set(v) {
-            val safe = if (v > 0.0 && !v.isNaN()) v else 13000.0
+            val safe = if (v > 0.0 && !v.isNaN()) v else 142.13
             prefs.edit().putLong("rate_syp", java.lang.Double.doubleToRawLongBits(safe)).apply()
         }
 
     var autoUpdateRate: Boolean
         get() = prefs.getBoolean("auto_rate", true)
         set(v) = prefs.edit().putBoolean("auto_rate", v).apply()
+
+    var rateBuy: Double
+        get() = java.lang.Double.longBitsToDouble(prefs.getLong("rate_buy", java.lang.Double.doubleToRawLongBits(142.0)))
+        set(v) = prefs.edit().putLong("rate_buy", java.lang.Double.doubleToRawLongBits(v)).apply()
+
+    var rateSell: Double
+        get() = java.lang.Double.longBitsToDouble(prefs.getLong("rate_sell", java.lang.Double.doubleToRawLongBits(142.5)))
+        set(v) = prefs.edit().putLong("rate_sell", java.lang.Double.doubleToRawLongBits(v)).apply()
+
+    var rateLastFetchMs: Long
+        get() = prefs.getLong("rate_fetch_ms", 0L)
+        set(v) = prefs.edit().putLong("rate_fetch_ms", v).apply()
 
     var rateLastUpdated: String
         get() = prefs.getString("rate_updated", "") ?: ""
