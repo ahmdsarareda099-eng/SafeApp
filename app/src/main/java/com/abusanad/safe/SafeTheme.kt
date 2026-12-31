@@ -1,0 +1,110 @@
+package com.abusanad.safe
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+
+data class Palette(
+    val isDark: Boolean,
+    val bg: Int,
+    val card: Int,
+    val cardElevated: Int,
+    val stroke: Int,
+    val textPrimary: Int,
+    val textSecondary: Int,
+    val cyan: Int,
+    val blue: Int,
+    val violet: Int,
+    val green: Int,
+    val red: Int,
+    val chipBg: Int
+)
+
+object SafeTheme {
+    val ObsidianAurora = Palette(
+        isDark = true,
+        bg = Color.parseColor("#070912"),
+        card = Color.parseColor("#0F1526"),
+        cardElevated = Color.parseColor("#161F38"),
+        stroke = Color.parseColor("#243252"),
+        textPrimary = Color.parseColor("#F1F5F9"),
+        textSecondary = Color.parseColor("#94A3B8"),
+        cyan = Color.parseColor("#38BDF8"),
+        blue = Color.parseColor("#3B82F6"),
+        violet = Color.parseColor("#8B5CF6"),
+        green = Color.parseColor("#34D399"),
+        red = Color.parseColor("#F87171"),
+        chipBg = Color.parseColor("#131C33")
+    )
+
+    val Snowy = Palette(
+        isDark = false,
+        bg = Color.parseColor("#F3F6FB"),
+        card = Color.parseColor("#FFFFFF"),
+        cardElevated = Color.parseColor("#EEF3FA"),
+        stroke = Color.parseColor("#D6E0EE"),
+        textPrimary = Color.parseColor("#0F172A"),
+        textSecondary = Color.parseColor("#64748B"),
+        cyan = Color.parseColor("#0284C7"),
+        blue = Color.parseColor("#2563EB"),
+        violet = Color.parseColor("#7C3AED"),
+        green = Color.parseColor("#059669"),
+        red = Color.parseColor("#DC2626"),
+        chipBg = Color.parseColor("#E6EEF8")
+    )
+
+    fun get(isDark: Boolean): Palette = if (isDark) ObsidianAurora else Snowy
+
+    fun dp(ctx: Context, value: Int): Int =
+        (value * ctx.resources.displayMetrics.density).toInt()
+
+    fun roundRect(fill: Int, strokeColor: Int = Color.TRANSPARENT, strokePx: Int = 0, radiusPx: Float = 24f): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(fill)
+            if (strokePx > 0) setStroke(strokePx, strokeColor)
+        }
+
+    fun auroraButton(p: Palette, radiusPx: Float = 28f): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(p.cyan, p.blue, p.violet)
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+        }
+}
+
+class AuroraBackgroundView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    var palette: Palette = SafeTheme.ObsidianAurora
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(palette.bg)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val alpha = if (palette.isDark) 52 else 22
+        drawHalo(canvas, w * 0.15f, h * 0.08f, w * 0.72f, palette.cyan, alpha)
+        drawHalo(canvas, w * 0.88f, h * 0.18f, w * 0.65f, palette.violet, alpha)
+        drawHalo(canvas, w * 0.50f, h * 0.92f, w * 0.75f, palette.blue, (alpha * 0.75f).toInt())
+    }
+
+    private fun drawHalo(c: Canvas, cx: Float, cy: Float, r: Float, color: Int, alpha: Int) {
+        val center = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+        val edge = Color.argb(0, Color.red(color), Color.green(color), Color.blue(color))
+        paint.shader = RadialGradient(cx, cy, r, center, edge, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, r, paint)
+    }
+}
