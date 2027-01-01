@@ -316,17 +316,42 @@ class MainActivity : AppCompatActivity() {
         hero.addView(track)
         col.addView(hero, mb(12))
 
-        // 2. Two Side-by-Side Cards: For Me & On Me (separated USD & SYP!)
+        // 2. Two Side-by-Side Cards: unified to salaryCurrency + secondary eq
+        val baseCur = store.salaryCurrency
+        val secCur = if (baseCur == "USD") "SYP" else "USD"
+        val fBase = (if (baseCur == "USD") fUsd else fSyp) + store.convertMinor(if (baseCur == "USD") fSyp else fUsd, secCur, baseCur)
+        val fSec = (if (secCur == "USD") fUsd else fSyp) + store.convertMinor(if (secCur == "USD") fSyp else fUsd, baseCur, secCur)
+        val oBase = (if (baseCur == "USD") oUsd else oSyp) + store.convertMinor(if (baseCur == "USD") oSyp else oUsd, secCur, baseCur)
+        val oSec = (if (secCur == "USD") oUsd else oSyp) + store.convertMinor(if (secCur == "USD") oSyp else oUsd, baseCur, secCur)
+        fun unifiedCard(title: String, bVal: Long, sVal: Long, accent: Int) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            addView(TextView(this@MainActivity).apply {
+                text = title; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textSecondary)
+                setPadding(0, 0, 0, dp(8))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = SafeFmt.money(bVal, baseCur); textSize = 19f; typeface = Typeface.DEFAULT_BOLD
+                fontFeatureSettings = "tnum"; textDirection = View.TEXT_DIRECTION_LTR
+                setTextColor(accent); maxLines = 1
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "\u2248 ${SafeFmt.money(sVal, secCur)}"; textSize = 11.5f
+                fontFeatureSettings = "tnum"; textDirection = View.TEXT_DIRECTION_LTR
+                setTextColor(p.textSecondary); setPadding(0, dp(3), 0, 0); maxLines = 1
+            })
+        }
         val two = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        two.addView(kpiDualCard("\u0645\u0633\u062A\u062D\u0642 \u0644\u064A", fUsd, fSyp, p.primary),
+        two.addView(unifiedCard("\u0625\u062c\u0645\u0627\u0644\u064a \u0644\u0643", fBase, fSec, p.primary),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        two.addView(kpiDualCard("\u0645\u0633\u062A\u062D\u0642 \u0639\u0644\u064A\u0651", oUsd, oSyp, p.red),
+        two.addView(unifiedCard("\u0625\u062c\u0645\u0627\u0644\u064a \u0639\u0644\u064a\u0643", oBase, oSec, p.red),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
         col.addView(two, mb(10))
 
-        // 3. Horizontal Net Debt Card (separated USD & SYP!)
-        val netUsd = fUsd - oUsd
-        val netSyp = fSyp - oSyp
+        // 3. Horizontal Net Debt Card (unified to salaryCurrency + secondary eq)
+        val netBase = fBase - oBase
+        val netSec = fSec - oSec
         val netCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -334,22 +359,21 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(15), dp(13), dp(15), dp(13))
         }
         netCard.addView(TextView(this).apply {
-            text = "\u0635\u0627\u0641\u064A \u0627\u0644\u062F\u064A\u0648\u0646"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(p.textSecondary)
+            text = "\u0635\u0627\u0641\u064a \u0645\u0648\u0642\u0641 \u0627\u0644\u062f\u064a\u0648\u0646"
+            textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textSecondary)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         val nRight = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
         nRight.addView(TextView(this).apply {
-            text = SafeFmt.money(netUsd, "USD")
-            textSize = 14.5f; typeface = Typeface.DEFAULT_BOLD; fontFeatureSettings = "tnum"
-            setTextColor(if (netUsd > 0) p.primary else if (netUsd < 0) p.red else p.textPrimary)
+            text = SafeFmt.money(netBase, baseCur)
+            textSize = 16f; typeface = Typeface.DEFAULT_BOLD; fontFeatureSettings = "tnum"
+            textDirection = View.TEXT_DIRECTION_LTR
+            setTextColor(if (netBase > 0) p.primary else if (netBase < 0) p.red else p.textPrimary)
         })
         nRight.addView(TextView(this).apply {
-            text = SafeFmt.money(netSyp, "SYP")
-            textSize = 12.5f; typeface = Typeface.DEFAULT_BOLD; fontFeatureSettings = "tnum"
-            setTextColor(if (netSyp > 0) p.primary else if (netSyp < 0) p.red else p.textSecondary)
+            text = "\u2248 ${SafeFmt.money(netSec, secCur)}"
+            textSize = 11.5f; fontFeatureSettings = "tnum"
+            textDirection = View.TEXT_DIRECTION_LTR; setTextColor(p.textSecondary)
         })
         netCard.addView(nRight)
         col.addView(netCard, mb(14))
@@ -443,7 +467,7 @@ class MainActivity : AppCompatActivity() {
                     textSize = 11f; setTextColor(p.textSecondary)
                 })
                 val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-                val primaryCurr = if (ps.netUsd != 0L || ps.netSyp == 0L) "USD" else "SYP"
+                val primaryCurr = store.salaryCurrency
                 val primaryVal = if (primaryCurr == "USD") ps.netUsd else ps.netSyp
                 val secCurr = if (primaryCurr == "USD") "SYP" else "USD"
                 val totalBaseEq = primaryVal + store.convertMinor(if (primaryCurr == "USD") ps.netSyp else ps.netUsd, secCurr, primaryCurr)
