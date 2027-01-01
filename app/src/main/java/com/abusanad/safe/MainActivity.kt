@@ -460,7 +460,7 @@ class MainActivity : AppCompatActivity() {
             val totalBaseEq = primaryVal + store.convertMinor(if (primaryCurr == "USD") ps.netSyp else ps.netUsd, secCurr, primaryCurr)
             val secEq = (if (secCurr == "USD") ps.netUsd else ps.netSyp) + store.convertMinor(primaryVal, primaryCurr, secCurr)
             val valColor = if (totalBaseEq > 0) p.primary else if (totalBaseEq < 0) p.red else p.textSecondary
-            val avatarColor = if (totalBaseEq > 0) Color.parseColor("#1D2A21") else if (totalBaseEq < 0) Color.parseColor("#2B1D1B") else p.chipBg
+            val avatarColor = if (totalBaseEq > 0) Color.parseColor("#142524") else if (totalBaseEq < 0) Color.parseColor("#27181B") else p.chipBg
             val initial = ps.name.trim().firstOrNull()?.toString() ?: "?"
             card.addView(TextView(this).apply {
                 text = initial; textSize = 15f; typeface = Typeface.DEFAULT_BOLD

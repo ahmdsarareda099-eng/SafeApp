@@ -18,27 +18,27 @@ object SafeTheme {
         val red: Int,
         val textPrimary: Int,
         val textSecondary: Int,
-        val onPrimary: Int = Color.parseColor("#0E0F0E"),
-        val secondary: Int = Color.parseColor("#C6A87D"),
-        val textMuted: Int = Color.parseColor("#8E8D86"),
-        val green: Int = Color.parseColor("#7FA88B"),
-        val gold: Int = Color.parseColor("#C6A87D"),
-        val surface: Int = Color.parseColor("#161816"),
-        val divider: Int = Color.parseColor("#262926")
+        val onPrimary: Int = Color.parseColor("#E6E8EC"),
+        val secondary: Int = Color.parseColor("#9BA3B0"),
+        val textMuted: Int = Color.parseColor("#737B88"),
+        val green: Int = Color.parseColor("#4DB6AC"),
+        val gold: Int = Color.parseColor("#9BA3B0"),
+        val surface: Int = Color.parseColor("#13161B"),
+        val divider: Int = Color.parseColor("#232830")
     )
 
-    // Obsidian Stone & Aged Brass (Premium Minimalism)
+    // Calm Matte Charcoal OLED (eye-friendly, low-glare)
     val EmeraldDark = Palette(
-        bg = Color.parseColor("#0E0F0E"),
-        card = Color.parseColor("#161816"),
-        chipBg = Color.parseColor("#1E211E"),
-        navBg = Color.parseColor("#0B0C0B"),
-        stroke = Color.parseColor("#262926"),
-        primary = Color.parseColor("#7FA88B"),     // Muted Olive (positive / for me)
-        accent = Color.parseColor("#C6A87D"),      // Aged Brass (active / brand accent)
-        red = Color.parseColor("#C96A63"),         // Muted Terracotta (negative / on me)
-        textPrimary = Color.parseColor("#EDEBE6"), // Warm Ivory
-        textSecondary = Color.parseColor("#8E8D86")
+        bg = Color.parseColor("#0B0D10"),
+        card = Color.parseColor("#13161B"),
+        chipBg = Color.parseColor("#1B1F26"),
+        navBg = Color.parseColor("#090B0E"),
+        stroke = Color.parseColor("#232830"),
+        primary = Color.parseColor("#4DB6AC"),     // Soft muted teal
+        accent = Color.parseColor("#9BA3B0"),      // Calm silver-slate
+        red = Color.parseColor("#E06C75"),         // Soft muted rose
+        textPrimary = Color.parseColor("#E6E8EC"), // Soft off-white
+        textSecondary = Color.parseColor("#868E9C")
     )
 
     val StoneDark = EmeraldDark
