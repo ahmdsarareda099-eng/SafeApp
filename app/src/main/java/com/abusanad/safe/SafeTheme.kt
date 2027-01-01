@@ -16,7 +16,8 @@ data class SafePalette(
     val accent: Int,
     val red: Int,
     val textPrimary: Int,
-    val textSecondary: Int
+    val textSecondary: Int,
+    val secondary: Int = Color.parseColor("#C6A87D")
 )
 
 object SafeTheme {
