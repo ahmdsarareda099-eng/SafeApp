@@ -471,10 +471,10 @@ class MainActivity : AppCompatActivity() {
                 val primaryVal = if (primaryCurr == "USD") ps.netUsd else ps.netSyp
                 val secCurr = if (primaryCurr == "USD") "SYP" else "USD"
                 val totalBaseEq = primaryVal + store.convertMinor(if (primaryCurr == "USD") ps.netSyp else ps.netUsd, secCurr, primaryCurr)
-                val secEq = store.convertMinor(totalBaseEq, primaryCurr, secCurr)
+                val secEq = (if (secCurr == "USD") ps.netUsd else ps.netSyp) + store.convertMinor(primaryVal, primaryCurr, secCurr)
                 val valColor = if (totalBaseEq > 0) p.primary else if (totalBaseEq < 0) p.red else p.textSecondary
                 right.addView(TextView(this).apply {
-                    text = SafeFmt.money(primaryVal, primaryCurr)
+                    text = SafeFmt.money(totalBaseEq, primaryCurr)
                     textDirection = View.TEXT_DIRECTION_LTR
                     textSize = 15f
                     typeface = Typeface.DEFAULT_BOLD
