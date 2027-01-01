@@ -14,13 +14,15 @@ android {
         versionCode 11
         versionName "5.0.0"
     }
-
-    signingConfigs {
-        debug {
-            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+    def customKeystore = file("${System.getProperty('user.home')}/.android/debug.keystore")
+    if (customKeystore.exists()) {
+        signingConfigs {
+            debug {
+                storeFile customKeystore
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
         }
     }
     buildTypes {
