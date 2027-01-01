@@ -6,60 +6,59 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 
-data class Palette(
-    val isDark: Boolean,
+data class SafePalette(
     val bg: Int,
     val card: Int,
-    val cardElevated: Int,
-    val stroke: Int,
-    val textPrimary: Int,
-    val textSecondary: Int,
-    val primary: Int,
-    val secondary: Int,
-    val red: Int,
     val chipBg: Int,
-    val navBg: Int
+    val navBg: Int,
+    val stroke: Int,
+    val primary: Int,
+    val accent: Int,
+    val red: Int,
+    val textPrimary: Int,
+    val textSecondary: Int
 )
 
 object SafeTheme {
-    val EmeraldDark = Palette(
-        isDark = true,
-        bg = Color.parseColor("#080D0B"),
-        card = Color.parseColor("#111B17"),
-        cardElevated = Color.parseColor("#16221D"),
-        stroke = Color.parseColor("#26342D"),
-        textPrimary = Color.parseColor("#F4F7F5"),
-        textSecondary = Color.parseColor("#929D97"),
-        primary = Color.parseColor("#20C997"),
-        secondary = Color.parseColor("#38BFA0"),
-        red = Color.parseColor("#F05B70"),
-        chipBg = Color.parseColor("#14201B"),
-        navBg = Color.parseColor("#0B120F")
+    // Obsidian Stone & Aged Brass (Premium Minimalism)
+    val StoneDark = SafePalette(
+        bg = Color.parseColor("#0E0F0E"),
+        card = Color.parseColor("#161816"),
+        chipBg = Color.parseColor("#1E211E"),
+        navBg = Color.parseColor("#0B0C0B"),
+        stroke = Color.parseColor("#262926"),
+        primary = Color.parseColor("#7FA88B"),     // Muted Olive (positive / for me)
+        accent = Color.parseColor("#C6A87D"),      // Aged Brass (active / brand accent)
+        red = Color.parseColor("#C96A63"),         // Muted Terracotta (negative / on me)
+        textPrimary = Color.parseColor("#EDEBE6"), // Warm Ivory
+        textSecondary = Color.parseColor("#8E8D86")
     )
 
-    fun get(@Suppress("UNUSED_PARAMETER") isDark: Boolean): Palette = EmeraldDark
+    fun palette(dark: Boolean = true): SafePalette = StoneDark
 
-    fun dp(ctx: Context, value: Int): Int =
-        (value * ctx.resources.displayMetrics.density).toInt()
-
-    fun roundRect(fill: Int, strokeColor: Int = Color.TRANSPARENT, strokePx: Int = 0, radiusPx: Float = 24f): GradientDrawable =
+    fun roundRect(fill: Int, strokeColor: Int, strokePx: Int, radiusPx: Float): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             setColor(fill)
             if (strokePx > 0) setStroke(strokePx, strokeColor)
         }
+
+    fun circle(fill: Int, strokeColor: Int = Color.TRANSPARENT, strokePx: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fill)
+            if (strokePx > 0) setStroke(strokePx, strokeColor)
+        }
 }
 
 class AuroraBackgroundView(context: Context) : View(context) {
-    var palette: Palette = SafeTheme.EmeraldDark
-        set(value) {
-            field = value
-            invalidate()
-        }
-
+    private var bgColor = SafeTheme.StoneDark.bg
+    fun setPalette(p: SafePalette) {
+        bgColor = p.bg
+        invalidate()
+    }
     override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        canvas.drawColor(palette.bg)
+        canvas.drawColor(bgColor)
     }
 }

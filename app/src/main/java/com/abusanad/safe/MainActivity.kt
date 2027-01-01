@@ -325,8 +325,8 @@ class MainActivity : AppCompatActivity() {
         val oSec = (if (secCur == "USD") oUsd else oSyp) + store.convertMinor(if (secCur == "USD") oSyp else oUsd, baseCur, secCur)
         fun unifiedCard(title: String, bVal: Long, sVal: Long, accent: Int) = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
-            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = SafeTheme.roundRect(p.card, Color.TRANSPARENT, 0, dp(14).toFloat())
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             addView(TextView(this@MainActivity).apply {
                 text = title; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textSecondary)
                 setPadding(0, 0, 0, dp(8))
@@ -355,8 +355,8 @@ class MainActivity : AppCompatActivity() {
         val netCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
-            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = SafeTheme.roundRect(Color.TRANSPARENT, p.stroke, dp(1), dp(12).toFloat())
+            setPadding(dp(15), dp(12), dp(15), dp(12))
         }
         netCard.addView(TextView(this).apply {
             text = "\u0635\u0627\u0641\u064a \u0645\u0648\u0642\u0641 \u0627\u0644\u062f\u064a\u0648\u0646"
@@ -380,7 +380,7 @@ class MainActivity : AppCompatActivity() {
 
         // 4. Quick Actions (2 prominent + 2 subtle)
         val q1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062F\u064A\u0646 \u0644\u064A", p.primary, Color.parseColor("#06130E")) {
+        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062F\u064A\u0646 \u0644\u064A", p.primary, Color.parseColor("#0E0F0E")) {
             selectedPerson = ""; presetDirection = "FOR_ME"; activeTab = "ADD_DEBT"; render()
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
         q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062F\u064A\u0646 \u0639\u0644\u064A\u0651", p.red, Color.WHITE) {
@@ -404,8 +404,8 @@ class MainActivity : AppCompatActivity() {
     private fun kpiDualCard(title: String, usd: Long, syp: Long, accent: Int): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
-            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = SafeTheme.roundRect(p.card, Color.TRANSPARENT, 0, dp(14).toFloat())
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             addView(TextView(this@MainActivity).apply {
                 text = title; textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textSecondary)
             })
@@ -432,7 +432,7 @@ class MainActivity : AppCompatActivity() {
             val act = accountFilter == k
             filterRow.addView(TextView(this).apply {
                 text = lbl; textSize = 12f; typeface = if (act) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (act) Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (act) Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = if (act) SafeTheme.roundRect(p.primary, Color.TRANSPARENT, 0, dp(14).toFloat()) else SafeTheme.roundRect(p.chipBg, p.stroke, dp(1), dp(14).toFloat())
                 setPadding(dp(15), dp(8), dp(15), dp(8))
                 setOnClickListener { accountFilter = k; render() }
@@ -449,47 +449,67 @@ class MainActivity : AppCompatActivity() {
             if (items.isEmpty()) { listBox.addView(emptyStateCard("\u0644\u0627 \u062A\u0648\u062C\u062F \u062D\u0633\u0627\u0628\u0627\u062A \u0645\u0637\u0627\u0628\u0642\u0629")); return }
             for (ps in items) {
                 val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
-                    setPadding(dp(14), dp(13), dp(14), dp(13))
-                    setOnClickListener { selectedPerson = ps.name; activeTab = "PERSON"; render() }
-                }
-                val left = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
-                }
-                left.addView(TextView(this).apply {
-                    text = ps.name; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textPrimary)
-                    maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(14), dp(4), dp(14))
+                background = SafeTheme.roundRect(Color.TRANSPARENT, Color.TRANSPARENT, 0, dp(10).toFloat())
+                setOnClickListener { selectedPerson = ps.name; activeTab = "PERSON"; render() }
+            }
+            val primaryCurr = store.salaryCurrency
+            val primaryVal = if (primaryCurr == "USD") ps.netUsd else ps.netSyp
+            val secCurr = if (primaryCurr == "USD") "SYP" else "USD"
+            val totalBaseEq = primaryVal + store.convertMinor(if (primaryCurr == "USD") ps.netSyp else ps.netUsd, secCurr, primaryCurr)
+            val secEq = (if (secCurr == "USD") ps.netUsd else ps.netSyp) + store.convertMinor(primaryVal, primaryCurr, secCurr)
+            val valColor = if (totalBaseEq > 0) p.primary else if (totalBaseEq < 0) p.red else p.textSecondary
+            val avatarColor = if (totalBaseEq > 0) Color.parseColor("#1D2A21") else if (totalBaseEq < 0) Color.parseColor("#2B1D1B") else p.chipBg
+            val initial = ps.name.trim().firstOrNull()?.toString() ?: "?"
+            card.addView(TextView(this).apply {
+                text = initial; textSize = 15f; typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER; setTextColor(valColor)
+                background = SafeTheme.circle(avatarColor, p.stroke, dp(1))
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }
+            })
+            val left = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
+            }
+            val nameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            nameRow.addView(TextView(this).apply {
+                text = ps.name; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textPrimary)
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            })
+            if (totalBaseEq != 0L) {
+                val badgeTxt = if (totalBaseEq > 0) "\u0644\u0643" else "\u0639\u0644\u064a\u0643"
+                nameRow.addView(TextView(this).apply {
+                    text = badgeTxt; textSize = 10f; typeface = Typeface.DEFAULT_BOLD; setTextColor(valColor)
+                    background = SafeTheme.roundRect(avatarColor, Color.TRANSPARENT, 0, dp(99).toFloat())
+                    setPadding(dp(7), dp(2), dp(7), dp(2))
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6) }
                 })
-                left.addView(TextView(this).apply {
-                    text = "${ps.entryCount} \u0633\u062C\u0644 \u2022 ${SafeFmt.date(ps.lastDate)}"
-                    textSize = 11f; setTextColor(p.textSecondary)
-                })
-                val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-                val primaryCurr = store.salaryCurrency
-                val primaryVal = if (primaryCurr == "USD") ps.netUsd else ps.netSyp
-                val secCurr = if (primaryCurr == "USD") "SYP" else "USD"
-                val totalBaseEq = primaryVal + store.convertMinor(if (primaryCurr == "USD") ps.netSyp else ps.netUsd, secCurr, primaryCurr)
-                val secEq = (if (secCurr == "USD") ps.netUsd else ps.netSyp) + store.convertMinor(primaryVal, primaryCurr, secCurr)
-                val valColor = if (totalBaseEq > 0) p.primary else if (totalBaseEq < 0) p.red else p.textSecondary
-                right.addView(TextView(this).apply {
-                    text = SafeFmt.money(totalBaseEq, primaryCurr)
-                    textDirection = View.TEXT_DIRECTION_LTR
-                    textSize = 15f
-                    typeface = Typeface.DEFAULT_BOLD
-                    fontFeatureSettings = "tnum"
-                    setTextColor(valColor)
-                })
-                right.addView(TextView(this).apply {
-                    text = "\u2248 ${SafeFmt.money(secEq, secCurr)}"
-                    textDirection = View.TEXT_DIRECTION_LTR
-                    textSize = 11f
-                    fontFeatureSettings = "tnum"
-                    setTextColor(p.textSecondary)
-                })
-                card.addView(left); card.addView(right)
-                listBox.addView(card, mb(8))
+            }
+            left.addView(nameRow)
+            left.addView(TextView(this).apply {
+                text = "${ps.entryCount} \u0633\u062c\u0644 \u2022 ${SafeFmt.date(ps.lastDate)}"
+                textSize = 11f; setTextColor(p.textSecondary); setPadding(0, dp(2), 0, 0)
+            })
+            val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+            right.addView(TextView(this).apply {
+                text = SafeFmt.money(totalBaseEq, primaryCurr)
+                textSize = 16f; typeface = Typeface.DEFAULT_BOLD; fontFeatureSettings = "tnum"
+                textDirection = View.TEXT_DIRECTION_LTR; setTextColor(valColor)
+            })
+            right.addView(TextView(this).apply {
+                text = "\u2248 ${SafeFmt.money(secEq, secCurr)}"
+                textSize = 11f; fontFeatureSettings = "tnum"
+                textDirection = View.TEXT_DIRECTION_LTR; setTextColor(p.textSecondary)
+            })
+            card.addView(left)
+            card.addView(right)
+            listBox.addView(card)
+            listBox.addView(View(this).apply {
+                setBackgroundColor(p.stroke)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            })
             }
         }
         populate(accountSearch)
@@ -506,7 +526,7 @@ class MainActivity : AppCompatActivity() {
             val act = recordCurrency == k
             fRow.addView(TextView(this).apply {
                 text = lbl; textSize = 12f; typeface = if (act) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(if (act) Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (act) Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = if (act) SafeTheme.roundRect(p.primary, Color.TRANSPARENT, 0, dp(14).toFloat()) else SafeTheme.roundRect(p.chipBg, p.stroke, dp(1), dp(14).toFloat())
                 setPadding(dp(16), dp(8), dp(16), dp(8))
                 setOnClickListener { recordCurrency = k; render() }
@@ -574,7 +594,7 @@ class MainActivity : AppCompatActivity() {
         fun syncDir() {
             bFor.apply {
                 text = "\u0645\u0633\u062A\u062D\u0642 \u0644\u064A"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(10), dp(11), dp(10), dp(11))
-                setTextColor(if (selDir == "FOR_ME") Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (selDir == "FOR_ME") Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = SafeTheme.roundRect(if (selDir == "FOR_ME") p.primary else p.chipBg, if (selDir == "FOR_ME") p.primary else p.stroke, dp(1), dp(12).toFloat())
             }
             bOn.apply {
@@ -596,12 +616,12 @@ class MainActivity : AppCompatActivity() {
         fun syncCur() {
             bUsd.apply {
                 text = "USD ($)"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10))
-                setTextColor(if (selCurr == "USD") Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (selCurr == "USD") Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = SafeTheme.roundRect(if (selCurr == "USD") p.primary else p.chipBg, if (selCurr == "USD") p.primary else p.stroke, dp(1), dp(12).toFloat())
             }
             bSyp.apply {
                 text = "SYP (\u0644.\u0633)"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10))
-                setTextColor(if (selCurr == "SYP") Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (selCurr == "SYP") Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = SafeTheme.roundRect(if (selCurr == "SYP") p.primary else p.chipBg, if (selCurr == "SYP") p.primary else p.stroke, dp(1), dp(12).toFloat())
             }
         }
@@ -628,7 +648,7 @@ class MainActivity : AppCompatActivity() {
         val noteIn = styledInput("...", InputType.TYPE_CLASS_TEXT)
         form.addView(noteIn, mb(16))
 
-        form.addView(solidBtn("\u062D\u0641\u0638 \u0627\u0644\u062F\u064A\u0646", p.primary, Color.parseColor("#06130E")) {
+        form.addView(solidBtn("\u062D\u0641\u0638 \u0627\u0644\u062F\u064A\u0646", p.primary, Color.parseColor("#0E0F0E")) {
             val name = nameIn.text.toString().trim()
             val minor = SafeFmt.parseMinor(amtIn.text.toString(), selCurr)
             if (name.isEmpty() || minor == null) { toast("\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0627\u0633\u0645 \u0648\u0627\u0644\u0645\u0628\u0644\u063A"); return@solidBtn }
@@ -651,7 +671,7 @@ class MainActivity : AppCompatActivity() {
         col.addView(top)
 
         val act = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        act.addView(solidBtn("+ \u062F\u064A\u0646", p.primary, Color.parseColor("#06130E")) { presetDirection = "FOR_ME"; activeTab = "ADD_DEBT"; render() },
+        act.addView(solidBtn("+ \u062F\u064A\u0646", p.primary, Color.parseColor("#0E0F0E")) { presetDirection = "FOR_ME"; activeTab = "ADD_DEBT"; render() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
         act.addView(pillBtn("\u062A\u0642\u0631\u064A\u0631 \u0648\u0648\u0627\u062A\u0633\u0627\u0628", p.secondary) { showReportDialog(name) },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
@@ -759,12 +779,12 @@ class MainActivity : AppCompatActivity() {
         fun syncC() {
             bUsd.apply {
                 text = "USD ($)"; gravity = Gravity.CENTER; setPadding(dp(10), dp(8), dp(10), dp(8))
-                setTextColor(if (selCurr == "USD") Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (selCurr == "USD") Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = SafeTheme.roundRect(if (selCurr == "USD") p.primary else p.chipBg, p.stroke, dp(1), dp(10).toFloat())
             }
             bSyp.apply {
                 text = "SYP (\u0644.\u0633)"; gravity = Gravity.CENTER; setPadding(dp(10), dp(8), dp(10), dp(8))
-                setTextColor(if (selCurr == "SYP") Color.parseColor("#06130E") else p.textSecondary)
+                setTextColor(if (selCurr == "SYP") Color.parseColor("#0E0F0E") else p.textSecondary)
                 background = SafeTheme.roundRect(if (selCurr == "SYP") p.primary else p.chipBg, p.stroke, dp(1), dp(10).toFloat())
             }
         }
@@ -785,7 +805,7 @@ class MainActivity : AppCompatActivity() {
             autoBtn.text = if (store.autoUpdateRate) "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0641\u0639\u0651\u0644" else "\u062A\u062D\u062F\u064A\u062B \u062A\u0644\u0642\u0627\u0626\u064A: \u0645\u0648\u0642\u0648\u0641"
             autoBtn.setTextColor(if (store.autoUpdateRate) p.primary else p.textSecondary)
         }
-        val nowBtn = solidBtn("\u062A\u062D\u062F\u064A\u062B \u0645\u0646 SYPNow", p.primary, Color.parseColor("#06130E")) {}
+        val nowBtn = solidBtn("\u062A\u062D\u062F\u064A\u062B \u0645\u0646 SYPNow", p.primary, Color.parseColor("#0E0F0E")) {}
         nowBtn.setOnClickListener {
             nowBtn.text = "..."
             refreshRateAsync(silent = false, respectCache = false) { q ->
@@ -810,7 +830,7 @@ class MainActivity : AppCompatActivity() {
         box.addView(TextView(this).apply { text = "\u0623\u062F\u062E\u0644 \u0631\u0645\u0632 \u0627\u0644\u0642\u0641\u0644 (PIN)"; textSize = 14f; setTextColor(p.textSecondary); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(22)) })
         val input = styledInput("\u2022\u2022\u2022\u2022", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD).apply { gravity = Gravity.CENTER; textSize = 22f }
         box.addView(input, LinearLayout.LayoutParams(dp(220), ViewGroup.LayoutParams.WRAP_CONTENT))
-        box.addView(solidBtn("\u0641\u062A\u062D", p.primary, Color.parseColor("#06130E")) {
+        box.addView(solidBtn("\u0641\u062A\u062D", p.primary, Color.parseColor("#0E0F0E")) {
             if (store.verifyPin(input.text.toString())) { unlocked = true; render() }
             else { toast("\u0627\u0644\u0631\u0645\u0632 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D"); input.text.clear() }
         }, LinearLayout.LayoutParams(dp(220), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
@@ -870,10 +890,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun settingsCard(title: String, sub: String, onClick: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; background = SafeTheme.roundRect(p.card, p.stroke, dp(1), dp(16).toFloat())
-        setPadding(dp(16), dp(14), dp(16), dp(14)); setOnClickListener { onClick() }
-        addView(TextView(this@MainActivity).apply { text = title; textSize = 14.5f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textPrimary) })
-        addView(TextView(this@MainActivity).apply { text = sub; textSize = 12f; setTextColor(p.textSecondary); setPadding(0, dp(3), 0, 0) })
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(4), dp(14), dp(4), dp(0)); setOnClickListener { onClick() }
+        val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val tx = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        tx.addView(TextView(this@MainActivity).apply { text = title; textSize = 14.5f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.textPrimary) })
+        tx.addView(TextView(this@MainActivity).apply { text = sub; textSize = 12f; setTextColor(p.textSecondary); setPadding(0, dp(3), 0, 0) })
+        row.addView(tx)
+        row.addView(TextView(this@MainActivity).apply { text = "\u2039"; textSize = 20f; setTextColor(p.accent); setPadding(dp(10), 0, dp(2), 0) })
+        addView(row)
+        addView(View(this@MainActivity).apply {
+            setBackgroundColor(p.stroke)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(14) }
+        })
     }
 
     private fun emptyStateCard(msg: String) = TextView(this).apply {
