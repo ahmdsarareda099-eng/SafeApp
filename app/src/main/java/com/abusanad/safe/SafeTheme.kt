@@ -6,23 +6,29 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 
-data class SafePalette(
-    val bg: Int,
-    val card: Int,
-    val chipBg: Int,
-    val navBg: Int,
-    val stroke: Int,
-    val primary: Int,
-    val accent: Int,
-    val red: Int,
-    val textPrimary: Int,
-    val textSecondary: Int,
-    val secondary: Int = Color.parseColor("#C6A87D")
-)
-
 object SafeTheme {
+    data class Palette(
+        val bg: Int,
+        val card: Int,
+        val chipBg: Int,
+        val navBg: Int,
+        val stroke: Int,
+        val primary: Int,
+        val accent: Int,
+        val red: Int,
+        val textPrimary: Int,
+        val textSecondary: Int,
+        val onPrimary: Int = Color.parseColor("#0E0F0E"),
+        val secondary: Int = Color.parseColor("#C6A87D"),
+        val textMuted: Int = Color.parseColor("#8E8D86"),
+        val green: Int = Color.parseColor("#7FA88B"),
+        val gold: Int = Color.parseColor("#C6A87D"),
+        val surface: Int = Color.parseColor("#161816"),
+        val divider: Int = Color.parseColor("#262926")
+    )
+
     // Obsidian Stone & Aged Brass (Premium Minimalism)
-    val StoneDark = SafePalette(
+    val EmeraldDark = Palette(
         bg = Color.parseColor("#0E0F0E"),
         card = Color.parseColor("#161816"),
         chipBg = Color.parseColor("#1E211E"),
@@ -35,7 +41,12 @@ object SafeTheme {
         textSecondary = Color.parseColor("#8E8D86")
     )
 
-    fun palette(dark: Boolean = true): SafePalette = StoneDark
+    val StoneDark = EmeraldDark
+
+    fun palette(dark: Boolean = true): Palette = EmeraldDark
+
+    fun dp(ctx: Context, v: Int): Int =
+        (v * ctx.resources.displayMetrics.density).toInt()
 
     fun roundRect(fill: Int, strokeColor: Int, strokePx: Int, radiusPx: Float): GradientDrawable =
         GradientDrawable().apply {
@@ -54,8 +65,8 @@ object SafeTheme {
 }
 
 class AuroraBackgroundView(context: Context) : View(context) {
-    private var bgColor = SafeTheme.StoneDark.bg
-    fun setPalette(p: SafePalette) {
+    private var bgColor = SafeTheme.EmeraldDark.bg
+    fun setPalette(p: SafeTheme.Palette) {
         bgColor = p.bg
         invalidate()
     }
