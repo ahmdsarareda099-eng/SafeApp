@@ -74,3 +74,5 @@ class AuroraBackgroundView(context: Context) : View(context) {
         canvas.drawColor(bgColor)
     }
 }
+
+typealias Palette = SafeTheme.Palette
