@@ -261,29 +261,29 @@ class SafeStore(ctx: Context) {
     }
 
     fun importJson(raw: String): Boolean {
+        val text = raw.trim()
+        if (text.isEmpty()) return false
         return try {
-            val arr = JSONArray(raw.trim())
             val parsed = mutableListOf<DebtEntry>()
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val name = o.optString("personName", "").trim()
-                val amount = o.optLong("amountMinor", 0L)
-                if (name.isEmpty() || amount <= 0L) continue
-                val payments = mutableListOf<Payment>()
-                val pArr = o.optJSONArray("payments") ?: JSONArray()
-                for (j in 0 until pArr.length()) {
-                    val po = pArr.getJSONObject(j)
-                    payments.add(
-                        Payment(
+            if (text.startsWith("[")) {
+                val arr = JSONArray(text)
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val name = o.optString("personName", "").trim()
+                    val amount = o.optLong("amountMinor", 0L)
+                    if (name.isEmpty() || amount <= 0L) continue
+                    val pays = mutableListOf<Payment>()
+                    val pArr = o.optJSONArray("payments") ?: JSONArray()
+                    for (j in 0 until pArr.length()) {
+                        val po = pArr.getJSONObject(j)
+                        pays.add(Payment(
                             id = po.optString("id", UUID.randomUUID().toString()),
                             amountMinor = po.optLong("amountMinor", 0L),
                             dateMillis = po.optLong("dateMillis", System.currentTimeMillis()),
                             note = po.optString("note", "")
-                        )
-                    )
-                }
-                parsed.add(
-                    DebtEntry(
+                        ))
+                    }
+                    parsed.add(DebtEntry(
                         id = o.optString("id", UUID.randomUUID().toString()),
                         personName = name,
                         currency = if (o.optString("currency") == "USD") "USD" else "SYP",
@@ -291,9 +291,65 @@ class SafeStore(ctx: Context) {
                         amountMinor = amount,
                         dateMillis = o.optLong("dateMillis", System.currentTimeMillis()),
                         note = o.optString("note", ""),
-                        payments = payments
+                        payments = pays
+                    ))
+                }
+            } else {
+                // Legacy pfm_offline_v2 backup format
+                val root = JSONObject(text)
+                val personMap = mutableMapOf<String, String>()
+                val personsArr = root.optJSONArray("persons") ?: JSONArray()
+                for (i in 0 until personsArr.length()) {
+                    val po = personsArr.getJSONObject(i)
+                    val id = po.optString("id", "")
+                    val name = po.optString("name", "").trim()
+                    if (id.isNotEmpty() && name.isNotEmpty()) personMap[id] = name
+                }
+                val df = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val txArr = root.optJSONArray("transactions") ?: JSONArray()
+                val debtMap = mutableMapOf<String, DebtEntry>()
+                for (i in 0 until txArr.length()) {
+                    val to = txArr.getJSONObject(i)
+                    val type = to.optString("type", "")
+                    if (type != "DEBT_TO_ME" && type != "DEBT_ON_ME") continue
+                    val pid = to.optString("personId", "")
+                    val name = personMap[pid] ?: continue
+                    val amt = to.optLong("amountMinor", 0L)
+                    if (amt <= 0L) continue
+                    val dateStr = to.optString("date", "")
+                    val ms = try { df.parse(dateStr)?.time ?: System.currentTimeMillis() } catch (_: Exception) { System.currentTimeMillis() }
+                    val e = DebtEntry(
+                        id = to.optString("id", UUID.randomUUID().toString()),
+                        personName = name,
+                        currency = if (to.optString("currency") == "SYP") "SYP" else "USD",
+                        direction = if (type == "DEBT_ON_ME") "ON_ME" else "FOR_ME",
+                        amountMinor = amt,
+                        dateMillis = ms,
+                        note = to.optString("description", "")
                     )
-                )
+                    debtMap[e.id] = e
+                    parsed.add(e)
+                }
+                val payArr = root.optJSONArray("payments") ?: JSONArray()
+                for (i in 0 until payArr.length()) {
+                    val po = payArr.getJSONObject(i)
+                    val debt = debtMap[po.optString("transactionId", "")] ?: continue
+                    val amt = po.optLong("amountMinor", 0L)
+                    if (amt <= 0L) continue
+                    val pDate = po.optString("paidAt", "")
+                    val ms = try { df.parse(pDate)?.time ?: System.currentTimeMillis() } catch (_: Exception) { System.currentTimeMillis() }
+                    debt.payments.add(Payment(amountMinor = amt, dateMillis = ms, note = po.optString("notes", "")))
+                }
+                root.optJSONObject("settings")?.let { st ->
+                    val sal = st.optLong("salaryMinor", -1L)
+                    if (sal >= 0L) {
+                        salaryMinor = sal
+                        salaryCurrency = if (st.optString("salaryCurrency", st.optString("baseCurrency")) == "SYP") "SYP" else "USD"
+                    }
+                }
+                root.optJSONObject("ratesVsUSD")?.optDouble("SYP", 0.0)?.let { r ->
+                    if (r > 0.0 && !r.isNaN()) rateSypPerUsd = r
+                }
             }
             entries.clear()
             entries.addAll(parsed)

@@ -24,6 +24,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowInsetsControllerCompat
 import java.math.BigDecimal
@@ -50,6 +51,34 @@ class MainActivity : AppCompatActivity() {
     private val p: Palette get() = SafeTheme.EmeraldDark
     private fun dp(v: Int): Int = SafeTheme.dp(this, v)
     private val rateFmt = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.US))
+
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(store.exportJson().toByteArray(Charsets.UTF_8))
+            }
+            toast("\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629")
+        } catch (_: Exception) {
+            toast("\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0627\u0644\u0645\u0644\u0641")
+        }
+    }
+
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val content = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            if (store.importJson(content)) {
+                activeTab = "HOME"
+                render()
+                toast("\u062A\u0645\u062A \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u062F\u0629 (${store.entries.size} \u0633\u062C\u0644)")
+            } else {
+                toast("\u0645\u0644\u0641 JSON \u063A\u064A\u0631 \u0635\u0627\u0644\u062D")
+            }
+        } catch (_: Exception) {
+            toast("\u062A\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0644\u0641")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -663,11 +692,11 @@ class MainActivity : AppCompatActivity() {
             if (store.hasPin()) "\u0645\u0641\u0639\u0651\u0644" else "\u063A\u064A\u0631 \u0645\u0641\u0639\u0651\u0644") {
             showPinSetupDialog()
         }, mb(10))
-        col.addView(settingsCard("\u0646\u0633\u062E \u0627\u062D\u062A\u064A\u0627\u0637\u064A (JSON)", "\u0646\u0633\u062E \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0625\u0644\u0649 \u0627\u0644\u062D\u0627\u0641\u0638\u0629") {
-            copyToClipboard(store.exportJson()); toast("\u062A\u0645 \u0627\u0644\u0646\u0633\u062E")
+        col.addView(settingsCard("\u0646\u0633\u062E \u0627\u062D\u062A\u064A\u0627\u0637\u064A (JSON)", "\u062D\u0641\u0638 \u0645\u0644\u0641 JSON \u0641\u064A \u0627\u0644\u0647\u0627\u062A\u0641") {
+            exportLauncher.launch("safe-backup-${SafeFmt.date(System.currentTimeMillis())}.json")
         }, mb(10))
-        col.addView(settingsCard("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A (JSON)", "\u0627\u0644\u0635\u0642 \u0646\u0635 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629") {
-            showRestoreDialog()
+        col.addView(settingsCard("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A (JSON)", "\u0627\u062E\u062A\u0631 \u0645\u0644\u0641 JSON \u0645\u0646 \u0627\u0644\u0647\u0627\u062A\u0641") {
+            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
         }, mb(10))
         col.addView(TextView(this).apply {
             text = "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646 SYPNow"
@@ -803,7 +832,7 @@ class MainActivity : AppCompatActivity() {
         b.show()
     }
 
-    private fun showRestoreDialog() {
+    private fun importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) {
         val input = styledInput("JSON", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
         AlertDialog.Builder(this).setTitle("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 JSON").setView(input)
             .setPositiveButton("\u0627\u0633\u062A\u0639\u0627\u062F\u0629") { _, _ ->
