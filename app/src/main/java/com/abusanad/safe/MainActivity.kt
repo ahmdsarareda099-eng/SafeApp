@@ -378,26 +378,20 @@ class MainActivity : AppCompatActivity() {
         netCard.addView(nRight)
         col.addView(netCard, mb(14))
 
-        // 4. Quick Actions (2 prominent + 2 subtle)
+        // 4. Quick Actions (2 calm tonal primary buttons + 1 full-width add person)
         val q1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062F\u064A\u0646 \u0644\u064A", p.primary, Color.parseColor("#0E0F0E")) {
+        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062f\u064a\u0646 \u0644\u064a", Color.parseColor("#142524"), p.primary) {
             selectedPerson = ""; presetDirection = "FOR_ME"; activeTab = "ADD_DEBT"; render()
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062F\u064A\u0646 \u0639\u0644\u064A\u0651", p.red, Color.WHITE) {
+        q1.addView(solidBtn("\u0625\u0636\u0627\u0641\u0629 \u062f\u064a\u0646 \u0639\u0644\u064a\u0651", Color.parseColor("#27181B"), p.red) {
             selectedPerson = ""; presetDirection = "ON_ME"; activeTab = "ADD_DEBT"; render()
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
         col.addView(q1, mb(8))
 
-        val q2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        q2.addView(pillBtn("\u0625\u0636\u0627\u0641\u0629 \u0634\u062E\u0635", p.textPrimary) {
+        val addPersonBtn = pillBtn("\u0625\u0636\u0627\u0641\u0629 \u0634\u062e\u0635", p.textPrimary) {
             selectedPerson = ""; presetDirection = "FOR_ME"; activeTab = "ADD_DEBT"; render()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        q2.addView(pillBtn("\u062A\u0633\u062C\u064A\u0644 \u062F\u0641\u0639\u0629", p.secondary) {
-            val open = store.entries.firstOrNull { !it.isSettled() }
-            if (open != null) showPaymentDialog(open)
-            else toast("\u0644\u0627 \u062A\u0648\u062C\u062F \u062F\u064A\u0648\u0646 \u0645\u0641\u062A\u0648\u062D\u0629")
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
-        col.addView(q2, mb(16))
+        }
+        col.addView(addPersonBtn, mb(14))
 
     }
 
