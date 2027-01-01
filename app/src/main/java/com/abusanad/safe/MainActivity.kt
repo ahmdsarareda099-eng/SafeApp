@@ -832,7 +832,7 @@ class MainActivity : AppCompatActivity() {
         b.show()
     }
 
-    private fun importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) {
+    private fun showImportDialog() {
         val input = styledInput("JSON", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
         AlertDialog.Builder(this).setTitle("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 JSON").setView(input)
             .setPositiveButton("\u0627\u0633\u062A\u0639\u0627\u062F\u0629") { _, _ ->
